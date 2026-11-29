@@ -148,6 +148,47 @@ export const projects = [
     image: '/projects/ren-faire-map.webp',
   },
   {
+    title: 'Fountain Hop KC',
+    slug: 'fountain-hop-kc',
+    seoTitle: 'Fountain Hop KC: Kansas City Fountain & Landmark Treasure Hunt Map',
+    seoDescription:
+      'A treasure hunt map of Kansas City: find 266 fountains, statues, plaques, and ghost signs, clear the fog where you have been, and solve riddles.',
+    appCategory: 'GameApplication',
+    details: [
+      {
+        heading: 'What it is',
+        text: 'Kansas City is called the City of Fountains, and there is a lot more hiding around town than most people notice. Fountain Hop KC turns the city into a treasure map: fountains, statues, old historical plaques, ghostly painted signs, secret lookouts, and tiny libraries. Some are famous. Some are tucked away where hardly anyone looks.',
+      },
+      {
+        heading: 'Features',
+        items: [
+          '266 treasures on the map, from the Plaza fountains to Civil War markers and ghost signs, each with a short description',
+          'Filter the map by type, or tap "Point me somewhere new" for a random destination',
+          'Stand within about 150 meters of a treasure and stake your claim: your phone\'s GPS confirms you are there, and you earn a gold star',
+          'Fog of war: the map stays hazy until you have actually been there. How much of KC can you uncover?',
+          '11 riddles that lead to secret spots that are not on the map at all',
+          '315 mysteries with no known location. Find one, snap a photo, and drop its pin right where you are standing',
+          'Play without an account, or sign in with an emailed link to keep your stars, riddles, fog, and pins on any device',
+        ],
+      },
+      {
+        heading: 'Where the treasures come from',
+        text: 'The fountain, sculpture, and monument names come from the City of Fountains Foundation list. Build scripts match them to locations in OpenStreetMap, and I checked the matches by hand. Historical markers, lookouts, and Little Free Libraries also come from OpenStreetMap. The ghost signs are hand-entered from Kansas City Magazine and Flatland KC. Fountain photos are free-licensed images from Wikimedia Commons, credited on each card. Anything on the list that could not be placed becomes a mystery for players to find.',
+      },
+      {
+        heading: 'How it works',
+        text: 'A React app built with Vite. MapLibre GL draws the map from free OpenFreeMap vector tiles, with a custom old-west parchment style and roads hidden by default. The fog is a canvas between the map and the markers that clears around every treasure you find and everywhere you have walked. Progress is saved in the browser. Optional accounts use Supabase for email-link sign-in, cloud saves, and private photo storage, and the database rules only accept saves from players who confirmed they are 18 or older.',
+      },
+    ],
+    description:
+      'A treasure hunt map of Kansas City: find hundreds of fountains, statues, and ghost signs, stake your claim with GPS, lift the fog, and solve riddles.',
+    tags: ['React', 'MapLibre', 'Supabase', 'GIS'],
+    link: 'https://kansas-city-expedition.onrender.com/',
+    repo: 'https://github.com/dlevans/KCFountains',
+    image: '/projects/fountain-hop-kc.webp',
+    featured: true,
+  },
+  {
     title: 'Laser Sword Builder',
     slug: 'laser-sword-builder',
     seoTitle: 'Laser Sword Builder: Force Alignment Quiz & 3D Saber Designer',
@@ -192,7 +233,6 @@ export const projects = [
     link: 'https://dlevans.github.io/LaserSwordBuilder/',
     repo: 'https://github.com/dlevans/LaserSwordBuilder',
     image: '/projects/laser-sword-builder.webp',
-    featured: true,
   },
   {
     title: 'KC X-34 Landspeeder',
