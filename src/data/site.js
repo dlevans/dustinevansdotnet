@@ -610,7 +610,6 @@ export const android = {
         'A companion app for Volunteer KC: browse upcoming volunteer opportunities on a calendar and keep up with messages.',
       tags: ['Android', 'Volunteering'],
       playStore: 'https://play.google.com/store/apps/details?id=volunteerkc.dustin.evans',
-      comingSoon: true,
     },
   ],
 }
