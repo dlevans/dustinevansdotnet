@@ -4,12 +4,12 @@ import Link from './Link'
 import { iconFor } from '../icons'
 
 export default function AppCard({ app, index }) {
-  const { title, description, tags, image, playStore, comingSoon, project } = app
+  const { title, description, tags, image, imageAlt, playStore, comingSoon, project } = app
   const media = (
     <>
       {comingSoon && <span className="card__badge">Coming soon</span>}
       {image ? (
-        <img src={image} alt={`${title} screenshot`} loading="lazy" />
+        <img src={image} alt={imageAlt || `${title} screenshot`} loading="lazy" />
       ) : (
         <span className="card__placeholder">
           <FontAwesomeIcon icon={iconFor('android')} />
