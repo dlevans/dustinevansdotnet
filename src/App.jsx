@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { profile, projects, experience, socials, photography, press } from './data/site'
+import { profile, projects, android, experience, socials, photography, press } from './data/site'
 import { useLocation, navigate, cleanPath } from './router'
 import Link from './components/Link'
 import Starfield from './fx/Starfield'
@@ -216,6 +216,7 @@ export default function App() {
         { id: 'home', icon: '🏠', label: 'Home', run: go('/#top') },
         { id: 'about', icon: '👋', label: 'About me', keywords: 'bio skills', run: go('/#about') },
         { id: 'work', icon: '🧰', label: 'All projects', keywords: 'work showcase crafts portfolio', run: go('/projects') },
+        android.apps.length && { id: 'android', icon: '🤖', label: 'Android apps', keywords: 'google play store mobile development', run: go('/#android') },
         photography.albums.length && { id: 'photos', icon: '📷', label: 'Photography', keywords: 'photos gallery pictures camera', run: go('/photography') },
         posts.length && { id: 'blog', icon: '✍️', label: 'Blog', keywords: 'posts writing notes', run: go('/blog') },
         press.length && { id: 'press', icon: '📰', label: 'In the press', keywords: 'articles news interviews media blog', run: go('/press') },

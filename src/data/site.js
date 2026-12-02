@@ -587,6 +587,34 @@ export const projects = [
   },
 ]
 
+// Android apps: the "Android apps" section on the home page, in this order.
+// `playStore` is the Google Play listing. `image` is optional (an Android icon shows without it).
+// `project` (optional) is the slug of a project above; adds a "Read more" link to its page.
+// `comingSoon: true` shows a badge and hides the Play link, for apps still in
+// testing (their listing is a 404 for everyone else). Delete it once the app is public.
+export const android = {
+  developerUrl: 'https://play.google.com/store/apps/developer?id=Dustin+Evans',
+  apps: [
+    {
+      title: 'KCRF - Ye Old Map',
+      description:
+        'An offline map of the Kansas City Renaissance Festival with live GPS, categories for vendors, food, and more, and a pin for where you parked.',
+      tags: ['Kotlin', 'GIS', 'Offline'],
+      playStore: 'https://play.google.com/store/apps/details?id=dustin.evans.yeoldmap',
+      image: '/projects/ren-faire-map.webp',
+      project: 'ren-faire-gis-navigator',
+    },
+    {
+      title: 'Volunteer KC',
+      description:
+        'A companion app for Volunteer KC: browse upcoming volunteer opportunities on a calendar and keep up with messages.',
+      tags: ['Android', 'Volunteering'],
+      playStore: 'https://play.google.com/store/apps/details?id=volunteerkc.dustin.evans',
+      comingSoon: true,
+    },
+  ],
+}
+
 // Photography — every folder in photos-originals/ becomes a gallery with its own
 // page at /photography/<slug>. Folders with no images are hidden automatically.
 //

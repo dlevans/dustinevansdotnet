@@ -1,7 +1,8 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { profile, about, projects, experience, socials, photography, allPhotos, press } from '../data/site'
+import { profile, about, projects, experience, socials, photography, allPhotos, press, android } from '../data/site'
 import { Reveal, SectionTitle } from '../components/Reveal'
 import { ProjectGrid } from '../components/ProjectCard'
+import AppCard from '../components/AppCard'
 import PhotoGrid from '../components/PhotoGrid'
 import { AlbumGrid } from '../components/AlbumCard'
 import Link from '../components/Link'
@@ -94,6 +95,28 @@ function FeaturedProjects() {
   )
 }
 
+function AndroidApps() {
+  const { apps, developerUrl } = android
+  if (!apps.length) return null
+  return (
+    <section className="section" id="android">
+      <div className="container">
+        <SectionTitle kicker="03 — android" title="Android apps" />
+        <div className="grid" style={{ '--cols': apps.length % 3 === 0 ? 3 : 2 }}>
+          {apps.map((app, i) => (
+            <AppCard key={app.playStore} app={app} index={i} />
+          ))}
+        </div>
+        <Reveal className="section-more">
+          <a className="btn btn--ghost" href={developerUrl} target="_blank" rel="noreferrer">
+            See more on Google Play ↗
+          </a>
+        </Reveal>
+      </div>
+    </section>
+  )
+}
+
 function Photography() {
   const { intro, albums, homeCount = 8, homeAlbums = [], instagram } = photography
   if (!albums.length) return null
@@ -103,7 +126,7 @@ function Photography() {
   return (
     <section className="section" id="photography">
       <div className="container">
-        <SectionTitle kicker="03 — photography" title="Through my lens">
+        <SectionTitle kicker="04 — photography" title="Through my lens">
           {intro && <p className="section-lead">{intro}</p>}
         </SectionTitle>
         <Reveal>
@@ -131,7 +154,7 @@ function Press() {
   return (
     <section className="section" id="press">
       <div className="container">
-        <SectionTitle kicker="04 — press" title="In the press" />
+        <SectionTitle kicker="05 — press" title="In the press" />
         <Reveal as="ul" className="press__list press__list--home">
           {items.map((p) => (
             <PressCard key={p.url} article={p} />
@@ -156,7 +179,7 @@ function Experience() {
   return (
     <section className="section" id="experience">
       <div className="container">
-        <SectionTitle kicker="05 — experience" title="Where I've worked" />
+        <SectionTitle kicker="06 — experience" title="Where I've worked" />
         <Timeline jobs={items} />
         {experience.length > items.length && (
           <Reveal className="section-more">
@@ -210,7 +233,7 @@ function Contact() {
     <section className="section contact" id="contact">
       <div className="container">
         <Reveal>
-          <p className="mono kicker">06 — contact</p>
+          <p className="mono kicker">07 — contact</p>
           <h2 className="contact__title">
             That's a wrap! <br />
             <span className="gradient-text">Let's connect.</span>
@@ -239,6 +262,7 @@ export default function Home() {
       <Hero />
       <About />
       <FeaturedProjects />
+      <AndroidApps />
       <Photography />
       <Press />
       <Experience />
