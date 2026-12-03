@@ -58,8 +58,10 @@ export function BannerAd() {
 }
 
 // Keep in sync with .with-ad in index.css.
-const wide = window.matchMedia('(min-width: 1100px)')
+// Read lazily: the build also renders these pages in Node, where there's no matchMedia.
+const wideQuery = () => window.matchMedia('(min-width: 1100px)')
 const subscribe = (cb) => {
+  const wide = wideQuery()
   wide.addEventListener('change', cb)
   return () => wide.removeEventListener('change', cb)
 }
@@ -70,7 +72,7 @@ const subscribe = (cb) => {
  * Pass a `key` per page so each page gets a fresh ad.
  */
 export default function WithSideAd({ children }) {
-  const showAd = useSyncExternalStore(subscribe, () => wide.matches)
+  const showAd = useSyncExternalStore(subscribe, () => wideQuery().matches, () => false)
   return (
     <div className="with-ad">
       <div className="with-ad__main">{children}</div>
