@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 import SqlRunner, { DatabaseBar } from '../components/SqlRunner'
 import useDatabase from '../sql/useDatabase'
 import { sqlTutorials, databases } from '../data/sqlTutorials'
@@ -31,28 +32,30 @@ export function SqlIndexPage() {
           </p>
         </Reveal>
 
-        <div className="sqllist">
-          {sqlTutorials.map((t, i) => (
-            <Reveal key={t.slug} delay={i * 60}>
-              <Link to={`/sql/${t.slug}`} className="sqllist__card">
-                <span className="mono sqllist__meta">
-                  {String(i + 1).padStart(2, '0')} · {t.level}
-                </span>
-                <h2>{t.title}</h2>
-                <p>{t.description}</p>
-                <span className="sqllist__go mono">start →</span>
+        <WithSideAd>
+          <div className="sqllist">
+            {sqlTutorials.map((t, i) => (
+              <Reveal key={t.slug} delay={i * 60}>
+                <Link to={`/sql/${t.slug}`} className="sqllist__card">
+                  <span className="mono sqllist__meta">
+                    {String(i + 1).padStart(2, '0')} · {t.level}
+                  </span>
+                  <h2>{t.title}</h2>
+                  <p>{t.description}</p>
+                  <span className="sqllist__go mono">start →</span>
+                </Link>
+              </Reveal>
+            ))}
+            <Reveal delay={sqlTutorials.length * 60}>
+              <Link to="/sql/playground" className="sqllist__card sqllist__card--play">
+                <span className="mono sqllist__meta">free play</span>
+                <h2>SQL playground</h2>
+                <p>An empty editor and the sample databases. Write any query you like.</p>
+                <span className="sqllist__go mono">open →</span>
               </Link>
             </Reveal>
-          ))}
-          <Reveal delay={sqlTutorials.length * 60}>
-            <Link to="/sql/playground" className="sqllist__card sqllist__card--play">
-              <span className="mono sqllist__meta">free play</span>
-              <h2>SQL playground</h2>
-              <p>An empty editor and the sample databases. Write any query you like.</p>
-              <span className="sqllist__go mono">open →</span>
-            </Link>
-          </Reveal>
-        </div>
+          </div>
+        </WithSideAd>
       </div>
     </section>
   )
@@ -74,21 +77,23 @@ export function SqlTutorialPage({ tutorial }) {
 
         <DatabaseBar db={db} title={dbTitle(tutorial.database)} />
 
-        <div className="prose sqlsteps">
-          {tutorial.steps.map((step, i) => (
-            <div key={i} className="sqlstep">
-              <h2>{step.heading}</h2>
-              {step.text?.map((p, j) => (
-                <p key={j}>
-                  <Rich text={p} />
-                </p>
-              ))}
-              {step.query != null && (
-                <SqlRunner db={db} query={step.query} solution={step.solution} ordered={step.ordered} task={step.task} />
-              )}
-            </div>
-          ))}
-        </div>
+        <WithSideAd key={tutorial.slug}>
+          <div className="prose sqlsteps">
+            {tutorial.steps.map((step, i) => (
+              <div key={i} className="sqlstep">
+                <h2>{step.heading}</h2>
+                {step.text?.map((p, j) => (
+                  <p key={j}>
+                    <Rich text={p} />
+                  </p>
+                ))}
+                {step.query != null && (
+                  <SqlRunner db={db} query={step.query} solution={step.solution} ordered={step.ordered} task={step.task} />
+                )}
+              </div>
+            ))}
+          </div>
+        </WithSideAd>
 
         <div className="sqlnext">
           {next ? (
@@ -143,7 +148,10 @@ export function SqlPlaygroundPage() {
             </label>
           )}
         </Reveal>
-        <Playground key={name} name={name} />
+
+        <WithSideAd>
+          <Playground key={name} name={name} />
+        </WithSideAd>
       </div>
     </section>
   )

@@ -1,6 +1,7 @@
 import { press } from '../data/site'
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 import { formatDate } from '../data/dates'
 
 const host = (url) => {
@@ -48,22 +49,24 @@ export default function PressPage() {
           </p>
         </Reveal>
 
-        {press.length === 0 ? (
-          <p className="muted">Nothing here yet. Check back soon.</p>
-        ) : (
-          years.map((year) => (
-            <Reveal key={year} className="press__year">
-              <h2 className="press__year-title mono">{year}</h2>
-              <ul className="press__list">
-                {press
-                  .filter((p) => p.date.startsWith(year))
-                  .map((p) => (
-                    <PressCard key={p.url} article={p} />
-                  ))}
-              </ul>
-            </Reveal>
-          ))
-        )}
+        <WithSideAd>
+          {press.length === 0 ? (
+            <p className="muted">Nothing here yet. Check back soon.</p>
+          ) : (
+            years.map((year) => (
+              <Reveal key={year} className="press__year">
+                <h2 className="press__year-title mono">{year}</h2>
+                <ul className="press__list">
+                  {press
+                    .filter((p) => p.date.startsWith(year))
+                    .map((p) => (
+                      <PressCard key={p.url} article={p} />
+                    ))}
+                </ul>
+              </Reveal>
+            ))
+          )}
+        </WithSideAd>
       </div>
     </section>
   )

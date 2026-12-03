@@ -2,6 +2,7 @@ import { posts } from '../data/posts'
 import { formatDate } from '../data/dates'
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 import { navigate } from '../router'
 
 function PostMeta({ post }) {
@@ -27,28 +28,30 @@ export function BlogIndexPage() {
           <p className="section-lead">Notes on what I'm building, fixing, and learning, written as I go.</p>
         </Reveal>
 
-        {posts.length === 0 ? (
-          <p className="muted">No posts yet. Check back soon.</p>
-        ) : (
-          <ul className="blog__list">
-            {posts.map((post, i) => (
-              <Reveal as="li" key={post.slug} delay={Math.min(i, 4) * 60}>
-                <Link to={`/blog/${post.slug}`} className="blog__card">
-                  <PostMeta post={post} />
-                  <h2 className="blog__card-title">{post.title}</h2>
-                  {post.description && <p className="blog__card-desc">{post.description}</p>}
-                  {post.tags.length > 0 && (
-                    <ul className="tags">
-                      {post.tags.map((t) => (
-                        <li key={t}>{t}</li>
-                      ))}
-                    </ul>
-                  )}
-                </Link>
-              </Reveal>
-            ))}
-          </ul>
-        )}
+        <WithSideAd>
+          {posts.length === 0 ? (
+            <p className="muted">No posts yet. Check back soon.</p>
+          ) : (
+            <ul className="blog__list">
+              {posts.map((post, i) => (
+                <Reveal as="li" key={post.slug} delay={Math.min(i, 4) * 60}>
+                  <Link to={`/blog/${post.slug}`} className="blog__card">
+                    <PostMeta post={post} />
+                    <h2 className="blog__card-title">{post.title}</h2>
+                    {post.description && <p className="blog__card-desc">{post.description}</p>}
+                    {post.tags.length > 0 && (
+                      <ul className="tags">
+                        {post.tags.map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </Link>
+                </Reveal>
+              ))}
+            </ul>
+          )}
+        </WithSideAd>
       </div>
     </section>
   )
@@ -85,28 +88,30 @@ export function BlogPostPage({ post }) {
           )}
         </Reveal>
 
-        {post.image && <img className="project__image" src={post.image} alt="" />}
+        <WithSideAd key={post.slug}>
+          {post.image && <img className="project__image" src={post.image} alt="" />}
 
-        <article className="prose blog__body" onClick={onClick} dangerouslySetInnerHTML={{ __html: post.html }} />
+          <article className="prose blog__body" onClick={onClick} dangerouslySetInnerHTML={{ __html: post.html }} />
 
-        {(newer || older) && (
-          <nav className="blog__pager" aria-label="More posts">
-            {older ? (
-              <Link to={`/blog/${older.slug}`} className="blog__pager-link">
-                <span className="mono">← older</span>
-                {older.title}
-              </Link>
-            ) : (
-              <span />
-            )}
-            {newer && (
-              <Link to={`/blog/${newer.slug}`} className="blog__pager-link blog__pager-link--next">
-                <span className="mono">newer →</span>
-                {newer.title}
-              </Link>
-            )}
-          </nav>
-        )}
+          {(newer || older) && (
+            <nav className="blog__pager" aria-label="More posts">
+              {older ? (
+                <Link to={`/blog/${older.slug}`} className="blog__pager-link">
+                  <span className="mono">← older</span>
+                  {older.title}
+                </Link>
+              ) : (
+                <span />
+              )}
+              {newer && (
+                <Link to={`/blog/${newer.slug}`} className="blog__pager-link blog__pager-link--next">
+                  <span className="mono">newer →</span>
+                  {newer.title}
+                </Link>
+              )}
+            </nav>
+          )}
+        </WithSideAd>
       </div>
     </section>
   )

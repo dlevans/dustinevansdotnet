@@ -3,6 +3,7 @@ import { projects } from '../data/site'
 import { Reveal } from '../components/Reveal'
 import { ProjectGrid } from '../components/ProjectCard'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 
 export default function ProjectsPage() {
   const [tag, setTag] = useState('All')
@@ -17,7 +18,7 @@ export default function ProjectsPage() {
       : projects.filter((p) => (tag === 'Archived' ? p.archived : p.tags.includes(tag)))
 
   return (
-    <section className="section page">
+    <section className="section page page--wide">
       <div className="container">
         <Reveal className="page__header">
           <Link to="/" className="page__back mono">← back home</Link>
@@ -30,21 +31,23 @@ export default function ProjectsPage() {
           </p>
         </Reveal>
 
-        <Reveal className="filters" delay={80}>
-          {tags.map((t) => (
-            <button
-              type="button"
-              key={t}
-              className={`filter ${t === tag ? 'is-active' : ''}`}
-              onClick={() => setTag(t)}
-              aria-pressed={t === tag}
-            >
-              {t}
-            </button>
-          ))}
-        </Reveal>
+        <WithSideAd>
+          <Reveal className="filters" delay={80}>
+            {tags.map((t) => (
+              <button
+                type="button"
+                key={t}
+                className={`filter ${t === tag ? 'is-active' : ''}`}
+                onClick={() => setTag(t)}
+                aria-pressed={t === tag}
+              >
+                {t}
+              </button>
+            ))}
+          </Reveal>
 
-        <ProjectGrid key={tag} items={items} />
+          <ProjectGrid key={tag} items={items} />
+        </WithSideAd>
       </div>
     </section>
   )

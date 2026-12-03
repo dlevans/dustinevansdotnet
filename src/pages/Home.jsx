@@ -6,6 +6,7 @@ import AppCard from '../components/AppCard'
 import PhotoGrid from '../components/PhotoGrid'
 import { AlbumGrid } from '../components/AlbumCard'
 import Link from '../components/Link'
+import { BannerAd } from '../components/GoogleAd'
 import { PressCard } from './PressPage'
 import { Timeline } from './ExperiencePage'
 import LiveBadge from '../components/LiveBadge'
@@ -261,12 +262,20 @@ export default function Home() {
     <>
       <Hero />
       <About />
+      <BannerAd />
       <FeaturedProjects />
+      <BannerAd />
       <AndroidApps />
+      {android.apps.length > 0 && <BannerAd />}
       <Photography />
+      {photography.albums.length > 0 && <BannerAd />}
       <Press />
+      {press.length > 0 && <BannerAd />}
       <Experience />
+      {experience.length > 0 && <BannerAd />}
       <StatusWindow />
+      <BannerAd />
+      {/* The ad after this one is the site-wide banner above the footer (App.jsx). */}
       <Contact />
     </>
   )

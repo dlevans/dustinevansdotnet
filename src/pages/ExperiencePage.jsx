@@ -1,6 +1,7 @@
 import { experience } from '../data/site'
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 
 /** A vertical timeline of jobs: period, role @ company, and summary. */
 export function Timeline({ jobs }) {
@@ -33,11 +34,14 @@ export default function ExperiencePage() {
             From a 9-1-1 center to tech support to building integrations and automation tools.
           </p>
         </Reveal>
-        {experience.length === 0 ? (
-          <p className="muted">Nothing here yet. Check back soon.</p>
-        ) : (
-          <Timeline jobs={experience} />
-        )}
+
+        <WithSideAd>
+          {experience.length === 0 ? (
+            <p className="muted">Nothing here yet. Check back soon.</p>
+          ) : (
+            <Timeline jobs={experience} />
+          )}
+        </WithSideAd>
       </div>
     </section>
   )

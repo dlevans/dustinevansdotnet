@@ -3,6 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { profile, projects, android, experience, socials, photography, press } from './data/site'
 import { useLocation, navigate, cleanPath } from './router'
 import Link from './components/Link'
+import { TopAd, BannerAd } from './components/GoogleAd'
 import Starfield from './fx/Starfield'
 import useKonami from './fx/useKonami'
 import CommandPalette from './fx/CommandPalette'
@@ -36,6 +37,9 @@ const routes = {
   '/sql': { page: SqlIndexPage, title: `SQL Tutorials · ${fullName}` },
   '/sql/playground': { page: SqlPlaygroundPage, title: `SQL Playground · ${fullName}` },
 }
+
+// Pages without the banner ads below the nav and above the footer (the 404 page never has them).
+const noAds = new Set(['/privacy'])
 
 /** Find the page for a path, including /projects/<slug> and /photography/<album> pages. */
 function resolve(path) {
@@ -158,6 +162,7 @@ export default function App() {
   const route = resolve(path)
   const Page = route?.page || NotFound
   const pageKey = route?.key || path
+  const showAds = route && !noAds.has(path)
   const pageTitle = route?.title || `Not found · ${fullName}`
 
   useEffect(() => {
@@ -334,8 +339,10 @@ export default function App() {
       <Nav onSearch={() => setPaletteOpen(true)} path={path} />
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} groups={groups} />}
       <main>
+        {showAds && <TopAd key={`ad-${pageKey}`} />}
         <Page key={pageKey} {...route?.props} />
       </main>
+      {showAds && <BannerAd key={`footer-ad-${pageKey}`} />}
       <Footer />
     </>
   )

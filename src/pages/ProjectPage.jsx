@@ -1,5 +1,6 @@
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
+import WithSideAd from '../components/GoogleAd'
 
 export default function ProjectPage({ project }) {
   const { title, description, tags, details = [], archived, image, link, linkLabel, repo, playStore } = project
@@ -38,43 +39,45 @@ export default function ProjectPage({ project }) {
           )}
         </Reveal>
 
-        {image && (
-          <Reveal delay={40}>
-            <img className="project__image" src={image} alt={`${title} screenshot`} />
-          </Reveal>
-        )}
-
-        <Reveal className="prose" delay={80}>
-          {details.map(({ heading, text, items, links }) => (
-            <div key={heading}>
-              <h2>{heading}</h2>
-              {text && <p>{text}</p>}
-              {items && (
-                <ul>
-                  {items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              )}
-              {links && (
-                <ul>
-                  {links.map(({ label, url }) => (
-                    <li key={url}>
-                      <a href={url} target="_blank" rel="noreferrer">
-                        {label} ↗
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-          {archived && (
-            <p className="muted project__note">
-              This is an older project, so its original code and files may no longer be available.
-            </p>
+        <WithSideAd>
+          {image && (
+            <Reveal delay={40}>
+              <img className="project__image" src={image} alt={`${title} screenshot`} />
+            </Reveal>
           )}
-        </Reveal>
+
+          <Reveal className="prose" delay={80}>
+            {details.map(({ heading, text, items, links }) => (
+              <div key={heading}>
+                <h2>{heading}</h2>
+                {text && <p>{text}</p>}
+                {items && (
+                  <ul>
+                    {items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                )}
+                {links && (
+                  <ul>
+                    {links.map(({ label, url }) => (
+                      <li key={url}>
+                        <a href={url} target="_blank" rel="noreferrer">
+                          {label} ↗
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+            {archived && (
+              <p className="muted project__note">
+                This is an older project, so its original code and files may no longer be available.
+              </p>
+            )}
+          </Reveal>
+        </WithSideAd>
       </div>
     </section>
   )

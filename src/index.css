@@ -1063,3 +1063,41 @@ html.ast-on .reveal,
 .press__list--home { grid-template-columns: repeat(2, 1fr); }
 .press__list--home .press__link { height: 100%; }
 @media (max-width: 760px) { .press__list--home { grid-template-columns: 1fr; } }
+
+/* Content with a vertical ad beside it (1100px: keep in sync with GoogleAd.jsx) */
+.with-ad__main { min-width: 0; }
+@media (min-width: 1100px) {
+  .with-ad { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; align-items: start; }
+}
+.adsbygoogle[data-ad-status='unfilled'] { display: none !important; }
+
+/* Banner ad below the fixed nav. Height is reserved so the page doesn't jump. */
+.top-ad { position: relative; z-index: 1; padding-top: 100px; }
+.top-ad .adsbygoogle { width: 100%; max-width: 970px; height: 90px; margin-inline: auto; }
+.top-ad + .page { padding-top: 48px; }
+/* Hero runs behind the banner so its glow reaches the top of the page. */
+.top-ad + .hero { margin-top: -190px; padding-top: 238px; }
+@media (max-width: 720px) {
+  .top-ad .adsbygoogle { height: 100px; }
+  .top-ad + .hero { margin-top: -200px; padding-top: 248px; }
+}
+/* Banner ads between sections and above the footer */
+.banner-ad { margin-block: 24px; }
+.banner-ad .adsbygoogle { width: 100%; max-width: 970px; height: 90px; margin-inline: auto; }
+@media (max-width: 720px) { .banner-ad .adsbygoogle { height: 100px; } }
+.banner-ad:has([data-ad-status='unfilled']) { display: none; }
+
+/* No ad to show: put the page back to its normal spacing. */
+.top-ad:has([data-ad-status='unfilled']) { display: none; }
+.top-ad:has([data-ad-status='unfilled']) + .page { padding-top: 150px; }
+.top-ad:has([data-ad-status='unfilled']) + .hero { margin-top: 0; padding-top: 130px; }
+
+/* Beside a side ad there's only room for two cards per row */
+.with-ad .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) { .with-ad .grid { grid-template-columns: 1fr; } }
+
+/* Full-width page: as many cards per row as fit, up to 4 */
+.page--wide > .container { width: calc(100% - clamp(32px, 6vw, 120px)); }
+.page--wide .with-ad .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(270px, (100% - 3 * 28px) / 4)), 1fr));
+}
