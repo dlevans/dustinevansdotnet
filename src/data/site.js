@@ -252,6 +252,10 @@ export const projects = [
         heading: 'The build',
         text: 'The project started as concept renders and moved into garage fabrication. I post progress photos and updates on the Facebook page as the build comes together.',
       },
+      {
+        heading: 'The frame',
+        text: 'Under the skin is a waffle frame of 42 parts cut from ten sheets of 1/2" plywood: stations that cross the hull from the nose back, ribs that run front to back, splice plates where the long ribs join, and the engine pods. The 3D viewer above is built from the same cut files. Orbit around it, hide or show each part, and peel back the skin to see how the plywood fits inside.',
+      },
     ],
     description:
       'A full-size X-34 landspeeder replica built here in Kansas City — from concept renders to garage fabrication. Follow along with the build.',
@@ -260,6 +264,7 @@ export const projects = [
     linkLabel: 'Facebook',
     repo: '',
     image: '/projects/landspeeder.webp',
+    viewer: 'speeder',
     featured: true,
   },
   {

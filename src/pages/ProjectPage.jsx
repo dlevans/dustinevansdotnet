@@ -1,9 +1,14 @@
 import { Reveal } from '../components/Reveal'
 import Link from '../components/Link'
 import WithSideAd from '../components/GoogleAd'
+import SpeederViewer from '../components/SpeederViewer'
+
+// Interactive extras a project can opt into with `viewer: '<key>'` in site.js
+const VIEWERS = { speeder: SpeederViewer }
 
 export default function ProjectPage({ project }) {
-  const { title, description, tags, details = [], archived, image, link, linkLabel, repo, playStore } = project
+  const { title, description, tags, details = [], archived, image, link, linkLabel, repo, playStore, viewer } = project
+  const Viewer = VIEWERS[viewer]
   const hasLinks = link || repo || playStore
   return (
     <section className="section page">
@@ -38,6 +43,8 @@ export default function ProjectPage({ project }) {
             </div>
           )}
         </Reveal>
+
+        {Viewer && <Viewer />}
 
         <WithSideAd>
           {image && (
