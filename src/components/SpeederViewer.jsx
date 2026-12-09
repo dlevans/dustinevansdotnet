@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PaperSelect, PrintPart, SheetsView } from './SpeederSheets'
-import { download, fmtSize, makePdf, pdfPageSize, ringBounds } from './speederPdf'
+import { MAX_SIDE, download, fmtSize, makePdf, planPdf, ringBounds } from './speederPdf'
 
 // Interactive 3D viewer of the landspeeder's plywood waffle frame, with the
 // original speeder model as a skin that can be painted, see-through, or peeled
@@ -380,7 +380,7 @@ export default function SpeederViewer() {
     return null
   }
   const selSheet = onSheet(selected)
-  const selPage = selSheet && pdfPageSize(ringBounds(selSheet.part.p[0]))
+  const selPdf = selSheet && planPdf(ringBounds(selSheet.part.p[0]))
   const savePartPdf = () => {
     const { part, sheet } = selSheet
     const blob = makePdf({
@@ -518,8 +518,11 @@ export default function SpeederViewer() {
                   Save one-sheet PDF
                 </button>
                 <div className="speeder__note">
-                  One {fmtSize(...selPage)} page at actual size, for a print shop’s wide-format printer. The
-                  button above prints it on Letter or A4 pages to tape together.
+                  {selPdf.pages.length === 1
+                    ? `One ${fmtSize(...selPdf.pages[0])} page`
+                    : `${selPdf.pages.length} overlapping ${fmtSize(...selPdf.pages[0])} pages (too big for one)`}{' '}
+                  at actual size, for a print shop’s wide-format printer (up to {MAX_SIDE}″ wide). The button above
+                  prints it on Letter or A4 pages to tape together.
                 </div>
               </>
             )}

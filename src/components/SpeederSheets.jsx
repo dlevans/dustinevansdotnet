@@ -61,7 +61,11 @@ export function SheetsView({ sheets, selected, hidden, onSelect }) {
             <span className="speeder__sheet-t">
               Sheet {s.n} <span>· {s.parts.length} parts · {s.parts.map((p) => p.n).join(', ')}</span>
             </span>
-            <button type="button" onClick={() => saveSheetPdf(s)}>
+            <button
+              type="button"
+              onClick={() => saveSheetPdf(s)}
+              title="Full size, split into two overlapping 2×8 halves so each fits a 36-inch printer"
+            >
               Full-size PDF
             </button>
           </figcaption>

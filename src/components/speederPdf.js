@@ -1,10 +1,16 @@
-// Writes a one-page, true-scale vector PDF of a part (or a whole sheet), for a
-// print shop's wide-format printer. Shapes are in inches with y pointing down,
-// as in sheets.json. No library: the PDF is small enough to write by hand.
+// Writes a true-scale vector PDF of a part (or a whole sheet), for a print
+// shop's wide-format printer. Shapes are in inches with y pointing down, as in
+// sheets.json. No library: the PDF is small enough to write by hand.
+//
+// Wide-format printers take paper up to MAX_SIDE wide. A drawing whose page
+// would be wider than that in both directions is split into overlapping
+// strips (a 4x8 sheet becomes two 2x8 halves), one strip per PDF page.
 
 const PT = 72 // points per inch
 const M = { left: 0.75, right: 0.75, top: 1.1, bottom: 1.9 } // margins, inches
 const MIN_W = 12 // so the heading and scale notes always fit
+export const MAX_SIDE = 36 // widest paper the printer takes, inches
+const OVERLAP = 2 // how much neighbouring strips share, inches
 
 // Helvetica in WinAnsi: keep Latin-1, swap the few typographic marks we use
 const pdfText = (s) =>
@@ -17,26 +23,75 @@ const pdfText = (s) =>
 
 const n = (v) => (Math.round(v * 1000) / 1000).toString()
 
-/**
- * @param {object} o
- * @param {{ rings: number[][], label?: string, at?: number[] }[]} o.shapes  cut outlines (outer ring first)
- * @param {number[]} o.bounds  [minX, minY, maxX, maxY] of the drawing, inches
- * @param {string} o.title     big heading
- * @param {string[]} o.lines   smaller lines under the heading
- * @param {number[]} [o.frame] optional dashed rectangle [x, y, w, h] (the plywood sheet)
- * @returns {Blob}
- */
-export function makePdf({ shapes, bounds, title, lines, frame }) {
-  const [minX, minY, maxX] = bounds
-  const [pageW, pageH] = pdfPageSize(bounds)
-  const left = M.left + (pageW - (maxX - minX + M.left + M.right)) / 2 // centre narrow parts
-  // drawing space: inches, y down, origin at the drawing's top-left
-  const tx = (left - minX) * PT
-  const ty = (pageH - M.top + minY) * PT
+const pageSize = ([minX, minY, maxX, maxY]) => [
+  Math.max(MIN_W, maxX - minX + M.left + M.right),
+  maxY - minY + M.top + M.bottom,
+]
 
+/**
+ * How a drawing is split into pages: one page if it fits the printer,
+ * otherwise strips across its shorter side, overlapping by OVERLAP.
+ * Returns { axis: null | 'x' | 'y', bounds, strips: [bounds, ...], pages: [[w, h], ...] }
+ */
+export function planPdf(bounds) {
+  const [w, h] = pageSize(bounds)
+  if (Math.min(w, h) <= MAX_SIDE) return { axis: null, bounds, strips: [bounds], pages: [[w, h]] }
+  const [minX, minY, maxX, maxY] = bounds
+  // split the shorter side, so each strip keeps the long side whole
+  const axis = h <= w ? 'y' : 'x'
+  const len = axis === 'y' ? maxY - minY : maxX - minX
+  const extra = axis === 'y' ? M.top + M.bottom : M.left + M.right
+  let count = 2
+  while ((len + (count - 1) * OVERLAP) / count + extra > MAX_SIDE) count++
+  const step = (len - OVERLAP) / count // strips start this far apart
+  const size = step + OVERLAP
+  const strips = []
+  for (let i = 0; i < count; i++) {
+    const a = (axis === 'y' ? minY : minX) + i * step
+    strips.push(axis === 'y' ? [minX, a, maxX, a + size] : [a, minY, a + size, maxY])
+  }
+  return { axis, bounds, strips, pages: strips.map(pageSize) }
+}
+
+/** One page's content stream: the drawing clipped to `strip`, plus heading and scale. */
+function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
+  const [minX, minY, maxX, maxY] = strip
+  const [pageW, pageH] = pageSize(strip)
+  const left = M.left + (pageW - (maxX - minX + M.left + M.right)) / 2 // centre narrow parts
+  const toPage = (x, y) => [(x - minX + left) * PT, (pageH - (y - minY + M.top)) * PT]
   const c = []
+
+  // everything in the drawing is clipped to this strip
+  const [cx, cy] = toPage(minX, maxY)
+  c.push('q', `${n(cx)} ${n(cy)} ${n((maxX - minX) * PT)} ${n((maxY - minY) * PT)} re W n`)
+  // drawing space: inches, y down
+  c.push('q', `${PT} 0 0 ${-PT} ${n((left - minX) * PT)} ${n((pageH - M.top + minY) * PT)} cm`)
+
+  // overlap bands and alignment guides between strips
+  const { axis, strips, bounds: [fx0, fy0, fx1, fy1] } = plan
+  for (let i = 1; i < strips.length; i++) {
+    // the band two neighbouring strips share, and its centre line
+    const [a, b] = axis === 'y' ? [strips[i][1], strips[i - 1][3]] : [strips[i][0], strips[i - 1][2]]
+    const mid = (a + b) / 2
+    let crosses = ''
+    if (axis === 'y') {
+      c.push(`0.93 g ${n(fx0)} ${n(a)} ${n(fx1 - fx0)} ${n(b - a)} re f`)
+      c.push(`0.3 G 0.02 w [0.25 0.15] 0 d ${n(fx0)} ${n(mid)} m ${n(fx1)} ${n(mid)} l S [] 0 d`)
+      for (let x = fx0 + 1; x <= fx1 - 0.5; x += 3) {
+        crosses += `${n(x - 0.4)} ${n(mid)} m ${n(x + 0.4)} ${n(mid)} l ${n(x)} ${n(mid - 0.4)} m ${n(x)} ${n(mid + 0.4)} l `
+      }
+    } else {
+      c.push(`0.93 g ${n(a)} ${n(fy0)} ${n(b - a)} ${n(fy1 - fy0)} re f`)
+      c.push(`0.3 G 0.02 w [0.25 0.15] 0 d ${n(mid)} ${n(fy0)} m ${n(mid)} ${n(fy1)} l S [] 0 d`)
+      for (let y = fy0 + 1; y <= fy1 - 0.5; y += 3) {
+        crosses += `${n(mid - 0.4)} ${n(y)} m ${n(mid + 0.4)} ${n(y)} l ${n(mid)} ${n(y - 0.4)} m ${n(mid)} ${n(y + 0.4)} l `
+      }
+    }
+    c.push(`0 G 0.02 w ${crosses}S`)
+  }
+
   // cut lines
-  c.push('q', `${PT} 0 0 ${-PT} ${n(tx)} ${n(ty)} cm`, '0 0 0 RG 0.02 w 1 j 1 J')
+  c.push('0 0 0 RG 0.02 w 1 j 1 J')
   for (const { rings } of shapes) {
     for (const r of rings) {
       let s = `${n(r[0])} ${n(r[1])} m`
@@ -46,21 +101,30 @@ export function makePdf({ shapes, bounds, title, lines, frame }) {
   }
   if (frame) {
     const [x, y, w, h] = frame
-    c.push('0.6 G 0.015 w [0.3 0.2] 0 d', `${n(x)} ${n(y)} ${n(w)} ${n(h)} re S`)
+    c.push('0.6 G 0.015 w [0.3 0.2] 0 d', `${n(x)} ${n(y)} ${n(w)} ${n(h)} re S [] 0 d`)
   }
   c.push('Q')
 
-  // part labels inside the drawing (sheet PDFs)
-  const toPage = (x, y) => [(x - minX + left) * PT, (pageH - (y - minY + M.top)) * PT]
+  // part labels inside the drawing (sheet PDFs), still clipped
   for (const { label, at } of shapes) {
     if (!label || !at) continue
     const [x, y] = toPage(at[0], at[1])
     c.push(`BT 0.35 g /F1 108 Tf ${n(x)} ${n(y)} Td (${pdfText(label)}) Tj ET`)
   }
+  c.push('Q')
 
   // heading in the top margin
-  c.push(`BT 0 g /F2 26 Tf ${n(M.left * PT)} ${n((pageH - 0.55) * PT)} Td (${pdfText(title)}) Tj ET`)
-  lines.forEach((line, i) => {
+  const count = plan.strips.length
+  const where = plan.axis === 'y' ? (count === 2 ? ['top half', 'bottom half'][index] : `strip ${index + 1}, from the top`)
+    : plan.axis === 'x' ? (count === 2 ? ['left half', 'right half'][index] : `strip ${index + 1}, from the left`) : ''
+  const head = count > 1 ? `${title} - page ${index + 1} of ${count} (${where})` : title
+  const sub = [...lines]
+  if (count > 1) {
+    const dir = plan.axis === 'y' ? 'top and bottom' : 'left and right'
+    sub.push(`Printed in ${count} pieces (${dir}) that overlap by ${OVERLAP} in (shaded). Trim one piece on the dashed line, lay it on the other so the cut edge sits on that piece's dashed line, and match the + marks.`)
+  }
+  c.push(`BT 0 g /F2 26 Tf ${n(M.left * PT)} ${n((pageH - 0.55) * PT)} Td (${pdfText(head)}) Tj ET`)
+  sub.forEach((line, i) => {
     c.push(`BT 0.2 g /F1 12 Tf ${n(M.left * PT)} ${n((pageH - 0.8) * PT - i * 15)} Td (${pdfText(line)}) Tj ET`)
   })
 
@@ -81,16 +145,35 @@ export function makePdf({ shapes, bounds, title, lines, frame }) {
     `BT 0.2 g /F1 10 Tf ${n(rx + 4.4 * PT)} ${n(by + 0.55 * PT)} Td (Print at 100% / actual size. The square must measure exactly 1 inch.) Tj ET`,
     `BT 0.2 g /F1 10 Tf ${n(rx + 4.4 * PT)} ${n(by + 0.3 * PT)} Td (Page ${pdfText(fmtSize(pageW, pageH))}. Solid lines are cut lines.) Tj ET`,
   )
+  return { w: pageW, h: pageH, stream: c.join('\n') }
+}
 
-  const stream = c.join('\n')
+/**
+ * @param {object} o
+ * @param {{ rings: number[][], label?: string, at?: number[] }[]} o.shapes  cut outlines (outer ring first)
+ * @param {number[]} o.bounds  [minX, minY, maxX, maxY] of the drawing, inches
+ * @param {string} o.title     big heading
+ * @param {string[]} o.lines   smaller lines under the heading
+ * @param {number[]} [o.frame] optional dashed rectangle [x, y, w, h] (the plywood sheet)
+ * @returns {Blob}
+ */
+export function makePdf({ shapes, bounds, title, lines, frame }) {
+  const plan = planPdf(bounds)
+  const pages = plan.strips.map((strip, index) => pageStream({ shapes, frame, strip, plan, index, title, lines }))
+
+  // objects: 1 catalog, 2 pages, 3-4 fonts, then a page + content per page
   const objs = [
     '<< /Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >> >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(pageW * PT)} ${n(pageH * PT)}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
   ]
+  pages.forEach((p, i) => {
+    objs.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.w * PT)} ${n(p.h * PT)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
+      `<< /Length ${p.stream.length} >>\nstream\n${p.stream}\nendstream`,
+    )
+  })
   let pdf = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'
   const offsets = []
   objs.forEach((o, i) => {
@@ -119,11 +202,6 @@ export function fmtSize(w, h) {
   }
   return `${f(w)} x ${f(h)}`
 }
-
-export const pdfPageSize = (bounds) => [
-  Math.max(MIN_W, bounds[2] - bounds[0] + M.left + M.right),
-  bounds[3] - bounds[1] + M.top + M.bottom,
-]
 
 /** Bounding box of a part's outer ring */
 export function ringBounds(outer) {
