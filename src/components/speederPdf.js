@@ -53,6 +53,14 @@ export function planPdf(bounds) {
   return { axis, bounds, strips, pages: strips.map(pageSize) }
 }
 
+/** 'top half', 'right half', 'strip 3 from the top'… */
+export function stripName(plan, index) {
+  const count = plan.strips.length
+  if (plan.axis === 'y') return count === 2 ? ['top half', 'bottom half'][index] : `strip ${index + 1} from the top`
+  if (plan.axis === 'x') return count === 2 ? ['left half', 'right half'][index] : `strip ${index + 1} from the left`
+  return ''
+}
+
 /** One page's content stream: the drawing clipped to `strip`, plus heading and scale. */
 function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
   const [minX, minY, maxX, maxY] = strip
@@ -115,13 +123,11 @@ function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
 
   // heading in the top margin
   const count = plan.strips.length
-  const where = plan.axis === 'y' ? (count === 2 ? ['top half', 'bottom half'][index] : `strip ${index + 1}, from the top`)
-    : plan.axis === 'x' ? (count === 2 ? ['left half', 'right half'][index] : `strip ${index + 1}, from the left`) : ''
-  const head = count > 1 ? `${title} - page ${index + 1} of ${count} (${where})` : title
+  const head = count > 1 ? `${title} - ${stripName(plan, index)} (${index + 1} of ${count})` : title
   const sub = [...lines]
   if (count > 1) {
     const dir = plan.axis === 'y' ? 'top and bottom' : 'left and right'
-    sub.push(`Printed in ${count} pieces (${dir}) that overlap by ${OVERLAP} in (shaded). Trim one piece on the dashed line, lay it on the other so the cut edge sits on that piece's dashed line, and match the + marks.`)
+    sub.push(`One of ${count} pieces (${dir}) that overlap by ${OVERLAP} in (shaded). Trim one piece on the dashed line, lay it on the other so the cut edge sits on that piece's dashed line, and match the + marks.`)
   }
   c.push(`BT 0 g /F2 26 Tf ${n(M.left * PT)} ${n((pageH - 0.55) * PT)} Td (${pdfText(head)}) Tj ET`)
   sub.forEach((line, i) => {
@@ -155,11 +161,13 @@ function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
  * @param {string} o.title     big heading
  * @param {string[]} o.lines   smaller lines under the heading
  * @param {number[]} [o.frame] optional dashed rectangle [x, y, w, h] (the plywood sheet)
+ * @param {number} [o.strip]   for a drawing split into strips: make the PDF of this strip only
  * @returns {Blob}
  */
-export function makePdf({ shapes, bounds, title, lines, frame }) {
+export function makePdf({ shapes, bounds, title, lines, frame, strip }) {
   const plan = planPdf(bounds)
-  const pages = plan.strips.map((strip, index) => pageStream({ shapes, frame, strip, plan, index, title, lines }))
+  const which = strip == null ? plan.strips.map((_, i) => i) : [strip]
+  const pages = which.map((index) => pageStream({ shapes, frame, strip: plan.strips[index], plan, index, title, lines }))
 
   // objects: 1 catalog, 2 pages, 3-4 fonts, then a page + content per page
   const objs = [

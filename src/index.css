@@ -1238,3 +1238,4 @@ html.ast-on .reveal,
   color: var(--text); font: 600 0.72rem var(--font); cursor: pointer; white-space: nowrap;
 }
 .speeder__sheet figcaption button:hover { border-color: var(--blue-2); }
+.speeder__btn--half { flex: 1; padding: 0 8px; white-space: nowrap; }

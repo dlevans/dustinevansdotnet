@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { PaperSelect, PrintPart, SheetsView } from './SpeederSheets'
-import { MAX_SIDE, download, fmtSize, makePdf, planPdf, ringBounds } from './speederPdf'
+import { MAX_SIDE, download, fmtSize, makePdf, planPdf, ringBounds, stripName } from './speederPdf'
 
 // Interactive 3D viewer of the landspeeder's plywood waffle frame, with the
 // original speeder model as a skin that can be painted, see-through, or peeled
@@ -381,7 +381,7 @@ export default function SpeederViewer() {
   }
   const selSheet = onSheet(selected)
   const selPdf = selSheet && planPdf(ringBounds(selSheet.part.p[0]))
-  const savePartPdf = () => {
+  const savePartPdf = (strip) => {
     const { part, sheet } = selSheet
     const blob = makePdf({
       shapes: [{ rings: part.p }],
@@ -391,8 +391,10 @@ export default function SpeederViewer() {
         sel.d,
         `Overall ${sel.sz} - cut from sheet ${sheet} of 1/2" plywood - KC X-34 Landspeeder - dustinevans.net`,
       ],
+      strip,
     })
-    download(blob, `speeder-${part.n}-full-size.pdf`)
+    const half = strip == null ? 'full-size' : stripName(selPdf, strip).replace(/\s+/g, '-')
+    download(blob, `speeder-${part.n}-${half}.pdf`)
   }
   const printJob = onSheet(printing)
 
@@ -513,13 +515,23 @@ export default function SpeederViewer() {
             )}
             {selSheet && (
               <>
-                <button type="button" className="speeder__btn speeder__btn--wide" onClick={savePartPdf}>
-                  Save one-sheet PDF
-                </button>
+                {selPdf.pages.length === 1 ? (
+                  <button type="button" className="speeder__btn speeder__btn--wide" onClick={() => savePartPdf()}>
+                    Save one-sheet PDF
+                  </button>
+                ) : (
+                  <div className="speeder__btns">
+                    {selPdf.strips.map((_, i) => (
+                      <button key={i} type="button" className="speeder__btn speeder__btn--half" onClick={() => savePartPdf(i)}>
+                        {stripName(selPdf, i).replace(/^./, (c) => c.toUpperCase())} PDF
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="speeder__note">
                   {selPdf.pages.length === 1
                     ? `One ${fmtSize(...selPdf.pages[0])} page`
-                    : `${selPdf.pages.length} overlapping ${fmtSize(...selPdf.pages[0])} pages (too big for one)`}{' '}
+                    : `Too big for one sheet, so it comes as ${selPdf.pages.length} PDFs, ${fmtSize(...selPdf.pages[0])} each, that overlap by 2″`}{' '}
                   at actual size, for a print shop’s wide-format printer (up to {MAX_SIDE}″ wide). The button above
                   prints it on Letter or A4 pages to tape together.
                 </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { download, makePdf } from './speederPdf'
+import { download, makePdf, planPdf, stripName } from './speederPdf'
 
 // The ten cut sheets from the DXF, and a full-size, tiled print of one part.
 // sheets.json is in inches with y pointing down (built by
@@ -13,7 +13,7 @@ const ringPath = (r) => {
 }
 const partPath = (rings) => rings.map(ringPath).join('')
 
-function saveSheetPdf(s) {
+function saveSheetPdf(s, strip) {
   const blob = makePdf({
     shapes: s.parts.map((p) => ({ rings: p.p, label: p.n, at: p.l })),
     bounds: [0, 0, s.w, s.h],
@@ -23,8 +23,10 @@ function saveSheetPdf(s) {
       `${s.parts.length} parts: ${s.parts.map((p) => p.n).join(', ')} - 1/2" plywood, ${Math.round(s.w * 25.4)} x ${Math.round(s.h * 25.4)} mm sheet (dashed)`,
       'KC X-34 Landspeeder - dustinevans.net',
     ],
+    strip,
   })
-  download(blob, `speeder-sheet-${s.n}-full-size.pdf`)
+  const half = strip == null ? 'full-size' : stripName(planPdf([0, 0, s.w, s.h]), strip).replace(/\s+/g, '-')
+  download(blob, `speeder-sheet-${s.n}-${half}.pdf`)
 }
 
 /** All ten sheets, stacked. Click a part to select it. */
@@ -61,13 +63,18 @@ export function SheetsView({ sheets, selected, hidden, onSelect }) {
             <span className="speeder__sheet-t">
               Sheet {s.n} <span>· {s.parts.length} parts · {s.parts.map((p) => p.n).join(', ')}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => saveSheetPdf(s)}
-              title="Full size, split into two overlapping 2×8 halves so each fits a 36-inch printer"
-            >
-              Full-size PDF
-            </button>
+            {planPdf([0, 0, s.w, s.h]).strips.map((_, i, all) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => saveSheetPdf(s, all.length > 1 ? i : undefined)}
+                title="Full size, at actual size, for a 36-inch wide-format printer. The halves overlap by 2 inches."
+              >
+                {all.length > 1
+                  ? `${stripName(planPdf([0, 0, s.w, s.h]), i).replace(/ half$/, '').replace(/^./, (c) => c.toUpperCase())} half PDF`
+                  : 'Full-size PDF'}
+              </button>
+            ))}
           </figcaption>
           <svg viewBox={`-0.5 -0.5 ${s.w + 1} ${s.h + 1}`} role="img" aria-label={`Sheet ${s.n}`}>
             <rect className="speeder__ply" x="0" y="0" width={s.w} height={s.h} rx="0.4" />
