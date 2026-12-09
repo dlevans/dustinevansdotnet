@@ -1194,10 +1194,10 @@ html.ast-on .reveal,
 .speeder__sheet svg { display: block; width: 100%; height: auto; }
 .speeder__ply { fill: #2a2219; stroke: #6b5440; stroke-width: 0.15; stroke-dasharray: 0.8 0.5; }
 .speeder__cut { cursor: pointer; }
-.speeder__cut path { fill: #d9b382; stroke: #5a3d22; stroke-width: 0.12; transition: fill 0.15s; }
+.speeder__cut > path { fill: #d9b382; stroke: #5a3d22; stroke-width: 0.12; transition: fill 0.15s; }
 .speeder__cut text { font: 700 1.5px var(--mono); fill: #3b2a18; pointer-events: none; }
-.speeder__cut:hover path { fill: #ecc995; }
-.speeder__cut.is-on path { fill: #ff6a13; stroke: #fff; }
+.speeder__cut:hover > path { fill: #ecc995; }
+.speeder__cut.is-on > path { fill: #ff6a13; stroke: #fff; }
 .speeder__cut.is-on text { fill: #fff; }
 .speeder__cut.is-off { opacity: 0.3; }
 .speeder__print { display: flex; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
@@ -1239,3 +1239,13 @@ html.ast-on .reveal,
 }
 .speeder__sheet figcaption button:hover { border-color: var(--blue-2); }
 .speeder__btn--half { flex: 1; padding: 0 8px; white-space: nowrap; }
+.speeder__sheet--glass .speeder__cut > path { fill: #cfe6f4; stroke: #2b4a63; }
+.speeder__sheet--glass .speeder__cut:hover > path { fill: #e3f1fa; }
+.speeder__sheet--glass .speeder__cut.is-on > path { fill: #ff6a13; stroke: #fff; }
+.speeder__sheet--glass .speeder__cut text { fill: #1f4e79; font-size: 2.4px; }
+.speeder__sheet figcaption a {
+  height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface);
+  color: var(--text); font: 600 0.72rem var(--font); white-space: nowrap; display: inline-flex; align-items: center; text-decoration: none;
+}
+.speeder__sheet figcaption a:hover { border-color: var(--blue-2); }
+.speeder__sheet--glass .speeder__cut.is-on text { fill: #fff; }

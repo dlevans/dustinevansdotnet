@@ -107,6 +107,29 @@ function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
       c.push(`${s} h S`)
     }
   }
+  // windshield marks: trim line, tab line, rivet holes, match ticks
+  const poly = (r) => {
+    let s = `${n(r[0])} ${n(r[1])} m`
+    for (let i = 2; i < r.length; i += 2) s += ` ${n(r[i])} ${n(r[i + 1])} l`
+    return `${s} S`
+  }
+  for (const { marks } of shapes) {
+    if (!marks) continue
+    c.push('0.33 G 0.017 w [0.11 0.055] 0 d', ...marks.trim.map(poly))
+    c.push('0.77 0.35 0.07 RG 0.017 w [0.17 0.04 0.03 0.04] 0 d', ...marks.tab.map(poly), '[] 0 d')
+    for (const [x, y] of marks.rivets) {
+      const r = 3 / 32 // 3/16" rivet hole
+      const k = r * 0.5523
+      c.push(
+        `${n(x + r)} ${n(y)} m ${n(x + r)} ${n(y + k)} ${n(x + k)} ${n(y + r)} ${n(x)} ${n(y + r)} c ` +
+          `${n(x - k)} ${n(y + r)} ${n(x - r)} ${n(y + k)} ${n(x - r)} ${n(y)} c ` +
+          `${n(x - r)} ${n(y - k)} ${n(x - k)} ${n(y - r)} ${n(x)} ${n(y - r)} c ` +
+          `${n(x + k)} ${n(y - r)} ${n(x + r)} ${n(y - k)} ${n(x + r)} ${n(y)} c S`,
+        `${n(x - 0.2)} ${n(y)} m ${n(x + 0.2)} ${n(y)} l ${n(x)} ${n(y - 0.2)} m ${n(x)} ${n(y + 0.2)} l S`,
+      )
+    }
+    c.push('0.12 0.31 0.47 RG 0.02 w', ...marks.ticks.map(poly))
+  }
   if (frame) {
     const [x, y, w, h] = frame
     c.push('0.6 G 0.015 w [0.3 0.2] 0 d', `${n(x)} ${n(y)} ${n(w)} ${n(h)} re S [] 0 d`)
@@ -114,10 +137,16 @@ function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
   c.push('Q')
 
   // part labels inside the drawing (sheet PDFs), still clipped
-  for (const { label, at } of shapes) {
+  for (const { label, at, marks } of shapes) {
     if (!label || !at) continue
     const [x, y] = toPage(at[0], at[1])
-    c.push(`BT 0.35 g /F1 108 Tf ${n(x)} ${n(y)} Td (${pdfText(label)}) Tj ET`)
+    c.push(`BT 0.35 g /F1 ${marks ? 72 : 108} Tf ${n(x)} ${n(y)} Td (${pdfText(label)}) Tj ET`)
+  }
+  for (const { marks } of shapes) {
+    for (const { t, at } of marks?.tickLabels || []) {
+      const [x, y] = toPage(at[0], at[1])
+      c.push(`BT 0.12 0.31 0.47 rg /F2 11 Tf ${n(x - 8)} ${n(y - 4)} Td (${pdfText(t)}) Tj ET`)
+    }
   }
   c.push('Q')
 
@@ -156,7 +185,8 @@ function pageStream({ shapes, frame, strip, plan, index, title, lines }) {
 
 /**
  * @param {object} o
- * @param {{ rings: number[][], label?: string, at?: number[] }[]} o.shapes  cut outlines (outer ring first)
+ * @param {{ rings: number[][], label?: string, at?: number[], marks?: object }[]} o.shapes  cut outlines (outer
+ *   ring first); marks are a windshield panel's trim/tab lines, rivets and ticks (windshield-pattern.json)
  * @param {number[]} o.bounds  [minX, minY, maxX, maxY] of the drawing, inches
  * @param {string} o.title     big heading
  * @param {string[]} o.lines   smaller lines under the heading

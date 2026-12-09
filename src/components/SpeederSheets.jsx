@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { download, makePdf, planPdf, stripName } from './speederPdf'
+import { download, makePdf, planPdf, ringBounds, stripName } from './speederPdf'
 
 // The ten cut sheets from the DXF, and a full-size, tiled print of one part.
 // sheets.json is in inches with y pointing down (built by
@@ -12,6 +12,54 @@ const ringPath = (r) => {
   return `${d}Z`
 }
 const partPath = (rings) => rings.map(ringPath).join('')
+const linePath = (r) => {
+  let d = ''
+  for (let i = 0; i < r.length; i += 2) d += `${i ? 'L' : 'M'}${r[i]} ${r[i + 1]}`
+  return d
+}
+
+/** A windshield panel's trim line, tab line, rivet holes and match ticks. `w` is the base line width. */
+export function Marks({ m, w, labels = true }) {
+  return (
+    <g fill="none" pointerEvents="none">
+      <path d={m.trim.map(linePath).join('')} stroke="#555" strokeWidth={w * 0.8} strokeDasharray={`${w * 5} ${w * 2.5}`} />
+      <path
+        d={m.tab.map(linePath).join('')}
+        stroke="#c55a11"
+        strokeWidth={w * 0.8}
+        strokeDasharray={`${w * 8} ${w * 2} ${w * 1.5} ${w * 2}`}
+      />
+      {m.rivets.map(([x, y], i) => (
+        <g key={i} stroke="#c55a11" strokeWidth={w * 0.6}>
+          <circle cx={x} cy={y} r={3 / 32} />
+          <path d={`M${x - 0.2} ${y}H${x + 0.2}M${x} ${y - 0.2}V${y + 0.2}`} />
+        </g>
+      ))}
+      <path d={m.ticks.map(linePath).join('')} stroke="#1f4e79" strokeWidth={w} />
+      {labels &&
+        m.tickLabels.map(({ t, at }) => (
+          <text key={t} x={at[0]} y={at[1]} fill="#1f4e79" fontSize="0.16" fontWeight="700" textAnchor="middle" dominantBaseline="middle">
+            {t}
+          </text>
+        ))}
+    </g>
+  )
+}
+
+/** Lay the windshield panels out side by side for the cut sheets view */
+function panelRow(panels) {
+  const GAP = 2
+  let x = 0
+  let h = 0
+  const placed = panels.map((p) => {
+    const [minX, minY, maxX, maxY] = ringBounds(p.p[0])
+    const at = { p, dx: x - minX, dy: -minY }
+    x += maxX - minX + GAP
+    h = Math.max(h, maxY - minY)
+    return at
+  })
+  return { placed, w: x - GAP, h }
+}
 
 function saveSheetPdf(s, strip) {
   const blob = makePdf({
@@ -30,7 +78,7 @@ function saveSheetPdf(s, strip) {
 }
 
 /** All ten sheets, stacked. Click a part to select it. */
-export function SheetsView({ sheets, selected, hidden, onSelect }) {
+export function SheetsView({ sheets, panels, selected, hidden, onSelect }) {
   const boxRef = useRef(null)
   const sheetRefs = useRef({})
 
@@ -38,14 +86,14 @@ export function SheetsView({ sheets, selected, hidden, onSelect }) {
   useEffect(() => {
     if (!selected || !sheets) return
     const s = sheets.find((sh) => sh.parts.some((p) => p.n === selected))
-    const el = s && sheetRefs.current[s.n]
+    const el = s ? sheetRefs.current[s.n] : panels?.some((p) => p.n === selected) && sheetRefs.current.W
     const box = boxRef.current
     if (!el || !box) return
     const top = el.offsetTop - box.offsetTop
     if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) {
       box.scrollTo({ top: top - 8, behavior: 'smooth' })
     }
-  }, [selected, sheets])
+  }, [selected, sheets, panels])
 
   if (!sheets) return <div className="speeder__load mono">Loading the sheets…</div>
 
@@ -94,7 +142,44 @@ export function SheetsView({ sheets, selected, hidden, onSelect }) {
           </svg>
         </figure>
       ))}
+      {panels && <WindshieldSheet panels={panels} selected={selected} hidden={hidden} onSelect={onSelect} onRef={(el) => { sheetRefs.current.W = el }} />}
     </div>
+  )
+}
+
+function WindshieldSheet({ panels, selected, hidden, onSelect, onRef }) {
+  const { placed, w, h } = panelRow(panels)
+  return (
+    <figure
+      className="speeder__sheet speeder__sheet--glass"
+      ref={onRef}
+    >
+      <figcaption className="mono">
+        <span className="speeder__sheet-t">
+          Windshield <span>· 6 panels · 0.093″ clear polycarbonate · fits one 48″ × 96″ sheet · tap a panel to print it</span>
+        </span>
+        <a href="/projects/landspeeder/Speeder_Windshield_Pattern.pdf" download>
+          Pattern PDF
+        </a>
+      </figcaption>
+      <svg viewBox={`-1 -1 ${w + 2} ${h + 2}`} role="img" aria-label="Windshield panels">
+        {placed.map(({ p, dx, dy }) => (
+          <g
+            key={p.n}
+            transform={`translate(${dx} ${dy})`}
+            className={`speeder__cut${selected === p.n ? ' is-on' : ''}${hidden.has(p.n) ? ' is-off' : ''}`}
+            onClick={() => onSelect(p.n)}
+          >
+            <title>{p.n}</title>
+            <path d={partPath(p.p)} />
+            <Marks m={p} w={0.1} labels={false} />
+            <text x={p.l[0]} y={p.l[1]}>
+              {p.n}
+            </text>
+          </g>
+        ))}
+      </svg>
+    </figure>
   )
 }
 
@@ -203,7 +288,7 @@ export function PaperSelect({ value, onChange }) {
 }
 
 /** Print-only pages for one part, mounted on <body> while printing. */
-export function PrintPart({ part, info, sheet, paperKey }) {
+export function PrintPart({ part, info, sheet, material, paperKey }) {
   const plan = planTiles(part.p, paperKey)
   const { W, H, cols, rows, tiles, paper, landscape } = plan
   const d = partPath(part.p)
@@ -227,7 +312,8 @@ export function PrintPart({ part, info, sheet, paperKey }) {
         </h1>
         <p className="speeder-print__d">{info?.d}</p>
         <p>
-          Overall {info?.sz || `${fmtIn(plan.size[0])} × ${fmtIn(plan.size[1])}`} · cut from sheet {sheet} · 1/2″ plywood
+          Overall {info?.sz || `${fmtIn(plan.size[0])} × ${fmtIn(plan.size[1])}`}
+          {sheet ? ` · cut from sheet ${sheet}` : ''} · {material}
           · {pages} {pages === 1 ? 'page' : 'pages'} ({cols} across × {rows} down), {paper.label}{' '}
           {landscape ? 'landscape' : 'portrait'}
         </p>
@@ -238,6 +324,7 @@ export function PrintPart({ part, info, sheet, paperKey }) {
           className="speeder-print__map"
         >
           <path d={d} fillRule="evenodd" fill="#e8e8e8" stroke="#000" strokeWidth={0.02 / k} />
+          {part.trim && <Marks m={part} w={0.012 / k} labels={false} />}
           {tiles.map((t) => (
             <g key={t.name}>
               <rect x={t.x} y={t.y} width={W} height={H} fill="none" stroke="#888" strokeWidth={0.012 / k} />
@@ -264,7 +351,14 @@ export function PrintPart({ part, info, sheet, paperKey }) {
             <li>Print at <b>100% / Actual size</b> (not “Fit to page”). Measure a square above: it must be exactly 1″ or 50 mm.</li>
             <li>Neighbouring pages overlap by 1/2″. Trim one page along its dashed line, lay it over the next so the cut edge sits on that page’s dashed line, and match up the + marks.</li>
             <li>Tape the pages together in the order shown on the map (rows A, B… top to bottom; columns 1, 2… left to right).</li>
-            <li>Solid lines are cut lines. Cut the inside windows too.</li>
+            {part.trim ? (
+              <>
+                <li>Solid black is the cut line. Grey dashed is the finished bottom edge: leave the strip below it on and trim it to fit the hull.</li>
+                <li>The orange dash-dot line marks the tab the next panel laps over. Orange circles are 3/16″ rivet holes; blue ticks (A1, B2…) line up with the same tick on the next panel.</li>
+              </>
+            ) : (
+              <li>Solid lines are cut lines. Cut the inside windows too.</li>
+            )}
           </ol>
         </div>
       </section>
@@ -291,6 +385,7 @@ export function PrintPart({ part, info, sheet, paperKey }) {
               </text>
               <Guides plan={plan} />
               <path d={d} fillRule="evenodd" fill="none" stroke="#000" strokeWidth="0.025" strokeLinejoin="round" />
+              {part.trim && <Marks m={part} w={0.02} />}
               {/* neighbour labels */}
               <g fontSize="0.16" fill="#444">
                 {right && <text x={t.x + W - OVER - 0.08} y={t.y + H / 2} textAnchor="end">{tileName(t.r, t.c + 1)} →</text>}

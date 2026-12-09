@@ -20,7 +20,12 @@ const SKIN_LOOK = {
 }
 const SKINS = [['off', 'Off'], ['ghost', 'See-through'], ['paint', 'Painted']]
 const VIEWS = [['iso', '3/4 view'], ['side', 'Side'], ['top', 'Top'], ['front', 'Front']]
-const FACTS = [['15′ 2″', 'long'], ['9′ 2″', 'wide with engines'], ['42', 'plywood parts'], ['1/2″', 'plywood, 10 sheets']]
+const FACTS = [
+  ['15′ 2″', 'long'], ['9′ 2″', 'wide with engines'], ['42', 'plywood parts'], ['1/2″', 'plywood, 10 sheets'],
+  ['6', 'windshield panels'],
+]
+const PLY = '1/2″ plywood'
+const GLASS = '0.093″ clear polycarbonate'
 
 export default function SpeederViewer() {
   const rootRef = useRef(null)
@@ -35,6 +40,7 @@ export default function SpeederViewer() {
   const [cut, setCut] = useState(50)
   const [mode, setMode] = useState('3d') // 3d | sheets
   const [sheets, setSheets] = useState(null)
+  const [panels, setPanels] = useState(null) // flat windshield patterns
   const [paper, setPaper] = useState('letter')
   const [printing, setPrinting] = useState(null) // part name while the print dialog is open
 
@@ -54,6 +60,10 @@ export default function SpeederViewer() {
           .then((r) => r.json())
           .then((j) => !disposed && setSheets(j.sheets))
           .catch((err) => console.error(err))
+        fetch(`${DATA}/windshield-pattern.json`)
+          .then((r) => r.json())
+          .then((j) => !disposed && setPanels(j.panels))
+          .catch((err) => console.error(err))
         build()
           .then((c) => {
             if (disposed) return c()
@@ -69,10 +79,11 @@ export default function SpeederViewer() {
     io.observe(root)
 
     async function build() {
-      const [THREE, { OrbitControls }, data, bin] = await Promise.all([
+      const [THREE, { OrbitControls }, data, glass, bin] = await Promise.all([
         import('three'),
         import('three/examples/jsm/controls/OrbitControls.js'),
         fetch(`${DATA}/parts.json`).then((r) => r.json()),
+        fetch(`${DATA}/windshield.json`).then((r) => r.json()),
         fetch(`${DATA}/skin.json`)
           .then((r) => r.json())
           .then((j) => Uint8Array.from(atob(j.b64), (c) => c.charCodeAt(0)).buffer),
@@ -167,10 +178,50 @@ export default function SpeederViewer() {
         groupMap.get(p.g).push({ n: p.n, d: p.d, sz: p.sz })
       }
 
+      // Windshield: six clear polycarbonate panels, each a curved triangle mesh
+      // outlined along its open edges. They replace the skin's own windshield.
+      for (const p of glass) {
+        const geo = new THREE.BufferGeometry()
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(p.pos, 3))
+        geo.setIndex(p.idx)
+        geo.computeVertexNormals()
+        const mesh = new THREE.Mesh(
+          geo,
+          new THREE.MeshStandardMaterial({
+            color: 0xa9d4ea, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.38,
+            depthWrite: false, side: THREE.DoubleSide,
+          }),
+        )
+        mesh.renderOrder = 3
+        const count = new Map()
+        for (let f = 0; f < p.idx.length; f += 3) {
+          for (let k = 0; k < 3; k++) {
+            const a = p.idx[f + k]
+            const b = p.idx[f + ((k + 1) % 3)]
+            const key = a < b ? `${a}_${b}` : `${b}_${a}`
+            count.set(key, (count.get(key) || 0) + 1)
+          }
+        }
+        const seg = []
+        for (const [key, c] of count) {
+          if (c !== 1) continue
+          for (const v of key.split('_')) seg.push(p.pos[v * 3], p.pos[v * 3 + 1], p.pos[v * 3 + 2])
+        }
+        const edge = new THREE.BufferGeometry()
+        edge.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3))
+        mesh.add(new THREE.LineSegments(edge, new THREE.LineBasicMaterial({ color: 0x2b4a63 })))
+        mesh.userData = { n: p.n, d: p.d, sz: p.sz }
+        scene.add(mesh)
+        parts.push(mesh)
+        byName[p.n] = mesh
+        if (!groupMap.has(p.g)) groupMap.set(p.g, [])
+        groupMap.get(p.g).push({ n: p.n, d: p.d, sz: p.sz })
+      }
+
       // Skin: the original speeder model, stored as int16 triangles in mm
       const cutPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0)
       const q = new Int16Array(bin)
-      const skins = data.skin.map((s) => {
+      const skins = data.skin.filter((s) => s.name !== 'Windshield').map((s) => {
         const pos = new Float32Array(s.count * 3)
         for (let i = 0; i < s.count * 3; i++) pos[i] = q[s.start * 3 + i]
         const geo = new THREE.BufferGeometry()
@@ -371,26 +422,35 @@ export default function SpeederViewer() {
   }, [status, selected])
 
   const sel = selected && groups.flatMap((g) => g.parts).find((p) => p.n === selected)
+  // Where a part's flat template is: a plywood sheet, or the windshield pattern
   const onSheet = (n) => {
-    if (!sheets || !n) return null
-    for (const s of sheets) {
+    if (!n) return null
+    for (const s of sheets || []) {
       const p = s.parts.find((q) => q.n === n)
-      if (p) return { sheet: s.n, part: p }
+      if (p) return { sheet: s.n, part: p, material: PLY }
     }
-    return null
+    const p = panels?.find((q) => q.n === n)
+    return p ? { sheet: null, part: p, material: GLASS } : null
   }
   const selSheet = onSheet(selected)
   const selPdf = selSheet && planPdf(ringBounds(selSheet.part.p[0]))
   const savePartPdf = (strip) => {
     const { part, sheet } = selSheet
+    const glassPanel = !!part.trim
     const blob = makePdf({
-      shapes: [{ rings: part.p }],
+      shapes: [glassPanel ? { rings: part.p, label: part.n, at: part.l, marks: part } : { rings: part.p }],
       bounds: ringBounds(part.p[0]),
-      title: `${part.n} - full-size template`,
-      lines: [
-        sel.d,
-        `Overall ${sel.sz} - cut from sheet ${sheet} of 1/2" plywood - KC X-34 Landspeeder - dustinevans.net`,
-      ],
+      title: `${part.n} - full-size ${glassPanel ? 'pattern' : 'template'}`,
+      lines: glassPanel
+        ? [
+            sel.d,
+            `Overall ${sel.sz} - drawn looking at the OUTSIDE face, top edge toward the driver - KC X-34 Landspeeder - dustinevans.net`,
+            'Grey dashed = finished bottom edge (trim to fit the hull). Orange dash-dot = tab the next panel laps over. Orange circles = 3/16" rivet holes. Blue ticks match the next panel.',
+          ]
+        : [
+            sel.d,
+            `Overall ${sel.sz} - cut from sheet ${sheet} of 1/2" plywood - KC X-34 Landspeeder - dustinevans.net`,
+          ],
       strip,
     })
     const half = strip == null ? 'full-size' : stripName(selPdf, strip).replace(/\s+/g, '-')
@@ -452,6 +512,7 @@ export default function SpeederViewer() {
         {mode === 'sheets' && (
           <SheetsView
             sheets={sheets}
+            panels={panels}
             selected={selected}
             hidden={hidden}
             onSelect={(n) => setSelected((cur) => (cur === n ? null : n))}
@@ -492,7 +553,7 @@ export default function SpeederViewer() {
             <p>{sel.d}</p>
             <div className="speeder__note">
               Overall {sel.sz}
-              {selSheet && ` · cut from sheet ${selSheet.sheet}`}
+              {selSheet?.sheet && ` · cut from sheet ${selSheet.sheet}`}
             </div>
             <div className="speeder__btns">
               <button type="button" className="speeder__btn" onClick={() => toggle(sel.n)}>Hide</button>
@@ -592,7 +653,8 @@ export default function SpeederViewer() {
           })}
           <p className="speeder__note" style={{ marginTop: 12 }}>
             Ribs run front to back (L1 on the right side to L5 on the left), stations cross the hull from the nose
-            (S1) back. Long ribs are spliced, so they come in pieces A, B and C.
+            (S1) back. Long ribs are spliced, so they come in pieces A, B and C. Windshield panels run W1 on the right
+            to W6 on the left.
           </p>
         </section>
       </aside>
@@ -600,6 +662,7 @@ export default function SpeederViewer() {
         <PrintPart
           part={printJob.part}
           sheet={printJob.sheet}
+          material={printJob.material}
           info={groups.flatMap((g) => g.parts).find((p) => p.n === printing)}
           paperKey={paper}
         />
