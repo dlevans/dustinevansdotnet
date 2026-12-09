@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { PaperSelect, PrintPart, SheetsView } from './SpeederSheets'
+import { download, fmtSize, makePdf, pdfPageSize, ringBounds } from './speederPdf'
 
 // Interactive 3D viewer of the landspeeder's plywood waffle frame, with the
 // original speeder model as a skin that can be painted, see-through, or peeled
@@ -31,6 +33,10 @@ export default function SpeederViewer() {
   const [selected, setSelected] = useState(null)
   const [skin, setSkin] = useState('paint')
   const [cut, setCut] = useState(50)
+  const [mode, setMode] = useState('3d') // 3d | sheets
+  const [sheets, setSheets] = useState(null)
+  const [paper, setPaper] = useState('letter')
+  const [printing, setPrinting] = useState(null) // part name while the print dialog is open
 
   // Start loading when the viewer comes near the screen; build the scene once.
   useEffect(() => {
@@ -44,6 +50,10 @@ export default function SpeederViewer() {
         if (!entries.some((e) => e.isIntersecting)) return
         io.disconnect()
         setStatus('loading')
+        fetch(`${DATA}/sheets.json`)
+          .then((r) => r.json())
+          .then((j) => !disposed && setSheets(j.sheets))
+          .catch((err) => console.error(err))
         build()
           .then((c) => {
             if (disposed) return c()
@@ -279,7 +289,9 @@ export default function SpeederViewer() {
       view('iso')
 
       // Only render while the viewer is on screen
+      let paused = false
       const loop = () => {
+        if (paused) return
         controls.update()
         renderer.render(scene, camera)
       }
@@ -294,7 +306,8 @@ export default function SpeederViewer() {
         m.emissive.set(on ? 0xff6a13 : 0x000000)
         m.emissiveIntensity = 0.45
       }
-      api.current = { view, setSkinMode, setCutaway, showParts, highlight }
+      const setPaused = (p) => { paused = p }
+      api.current = { view, setSkinMode, setCutaway, showParts, highlight, setPaused }
       setGroups([...groupMap].map(([g, list]) => ({ g, parts: list })))
       setStatus('ready')
 
@@ -330,6 +343,21 @@ export default function SpeederViewer() {
     if (status === 'ready') api.current.setSkinMode(skin)
   }, [status, skin])
   useEffect(() => {
+    if (status === 'ready') api.current.setPaused(mode !== '3d')
+  }, [status, mode])
+  useEffect(() => {
+    if (!printing) return
+    document.body.classList.add('speeder-printing')
+    const done = () => setPrinting(null)
+    window.addEventListener('afterprint', done)
+    const t = setTimeout(() => window.print(), 60)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('afterprint', done)
+      document.body.classList.remove('speeder-printing')
+    }
+  }, [printing])
+  useEffect(() => {
     if (status === 'ready') api.current.setCutaway(cut)
   }, [status, cut])
   useEffect(() => {
@@ -343,6 +371,30 @@ export default function SpeederViewer() {
   }, [status, selected])
 
   const sel = selected && groups.flatMap((g) => g.parts).find((p) => p.n === selected)
+  const onSheet = (n) => {
+    if (!sheets || !n) return null
+    for (const s of sheets) {
+      const p = s.parts.find((q) => q.n === n)
+      if (p) return { sheet: s.n, part: p }
+    }
+    return null
+  }
+  const selSheet = onSheet(selected)
+  const selPage = selSheet && pdfPageSize(ringBounds(selSheet.part.p[0]))
+  const savePartPdf = () => {
+    const { part, sheet } = selSheet
+    const blob = makePdf({
+      shapes: [{ rings: part.p }],
+      bounds: ringBounds(part.p[0]),
+      title: `${part.n} - full-size template`,
+      lines: [
+        sel.d,
+        `Overall ${sel.sz} - cut from sheet ${sheet} of 1/2" plywood - KC X-34 Landspeeder - dustinevans.net`,
+      ],
+    })
+    download(blob, `speeder-${part.n}-full-size.pdf`)
+  }
+  const printJob = onSheet(printing)
 
   const toggle = (n) => {
     const next = new Set(hidden)
@@ -374,6 +426,10 @@ export default function SpeederViewer() {
             </span>
           ))}
         </div>
+        <div className="speeder__tabs" role="group" aria-label="View">
+          <button type="button" aria-pressed={mode === '3d'} onClick={() => setMode('3d')}>3D frame</button>
+          <button type="button" aria-pressed={mode === 'sheets'} onClick={() => setMode('sheets')}>Cut sheets</button>
+        </div>
       </div>
 
       <div className="speeder__stage" ref={stageRef}>
@@ -382,8 +438,8 @@ export default function SpeederViewer() {
             {status === 'error' ? 'The model could not load. Reload the page to try again.' : 'Loading the frame…'}
           </div>
         )}
-        <div className="speeder__hint mono">Drag to orbit · scroll or pinch to zoom · tap a part</div>
-        <div className="speeder__views">
+        {mode === '3d' && <div className="speeder__hint mono">Drag to orbit · scroll or pinch to zoom · tap a part</div>}
+        <div className="speeder__views" hidden={mode !== '3d'}>
           {VIEWS.map(([v, label]) => (
             <button key={v} type="button" disabled={status !== 'ready'} onClick={() => api.current?.view(v)}>
               {label}
@@ -391,6 +447,14 @@ export default function SpeederViewer() {
           ))}
         </div>
         <div className="speeder__tip" ref={tipRef} />
+        {mode === 'sheets' && (
+          <SheetsView
+            sheets={sheets}
+            selected={selected}
+            hidden={hidden}
+            onSelect={(n) => setSelected((cur) => (cur === n ? null : n))}
+          />
+        )}
       </div>
 
       <aside className="speeder__panel">
@@ -398,7 +462,7 @@ export default function SpeederViewer() {
           <h3>Skin</h3>
           <div className="speeder__seg" role="group" aria-label="Skin">
             {SKINS.map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={skin === k} onClick={() => setSkin(k)}>
+              <button key={k} type="button" aria-pressed={skin === k} onClick={() => { setSkin(k); setMode('3d') }}>
                 {label}
               </button>
             ))}
@@ -412,10 +476,11 @@ export default function SpeederViewer() {
               max="100"
               value={cut}
               disabled={skin === 'off'}
-              onChange={(e) => setCut(+e.target.value)}
+              onChange={(e) => { setCut(+e.target.value); setMode('3d') }}
             />
           </div>
           <p className="speeder__note">
+            {mode === 'sheets' && 'Switch to 3D frame to see the skin. '}
             The skin is the original speeder model. Slide to peel it back and compare it with the plywood inside.
           </p>
         </section>
@@ -424,7 +489,10 @@ export default function SpeederViewer() {
           <section className="speeder__sel">
             <div className="speeder__sel-n">{sel.n}</div>
             <p>{sel.d}</p>
-            <div className="speeder__note">Overall {sel.sz}</div>
+            <div className="speeder__note">
+              Overall {sel.sz}
+              {selSheet && ` · cut from sheet ${selSheet.sheet}`}
+            </div>
             <div className="speeder__btns">
               <button type="button" className="speeder__btn" onClick={() => toggle(sel.n)}>Hide</button>
               <button
@@ -436,6 +504,25 @@ export default function SpeederViewer() {
               </button>
               <button type="button" className="speeder__btn" onClick={() => setSelected(null)}>Deselect</button>
             </div>
+            {selSheet && (
+              <div className="speeder__print">
+                <button type="button" className="speeder__btn speeder__btn--go" onClick={() => setPrinting(sel.n)}>
+                  Print on pages
+                </button>
+                <PaperSelect value={paper} onChange={setPaper} />
+              </div>
+            )}
+            {selSheet && (
+              <>
+                <button type="button" className="speeder__btn speeder__btn--wide" onClick={savePartPdf}>
+                  Save one-sheet PDF
+                </button>
+                <div className="speeder__note">
+                  One {fmtSize(...selPage)} page at actual size, for a print shop’s wide-format printer. The
+                  button above prints it on Letter or A4 pages to tape together.
+                </div>
+              </>
+            )}
           </section>
         )}
 
@@ -495,6 +582,14 @@ export default function SpeederViewer() {
           </p>
         </section>
       </aside>
+      {printJob && (
+        <PrintPart
+          part={printJob.part}
+          sheet={printJob.sheet}
+          info={groups.flatMap((g) => g.parts).find((p) => p.n === printing)}
+          paperKey={paper}
+        />
+      )}
     </div>
   )
 }

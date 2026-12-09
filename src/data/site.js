@@ -254,7 +254,7 @@ export const projects = [
       },
       {
         heading: 'The frame',
-        text: 'Under the skin is a waffle frame of 42 parts cut from ten sheets of 1/2" plywood: stations that cross the hull from the nose back, ribs that run front to back, splice plates where the long ribs join, and the engine pods. The 3D viewer above is built from the same cut files. Orbit around it, hide or show each part, and peel back the skin to see how the plywood fits inside.',
+        text: 'Under the skin is a waffle frame of 42 parts cut from ten sheets of 1/2" plywood: stations that cross the hull from the nose back, ribs that run front to back, splice plates where the long ribs join, and the engine pods. The 3D viewer above is built from the same cut files. Orbit around it, hide or show each part, and peel back the skin to see how the plywood fits inside. Switch to Cut sheets to see how the parts nest on the ten sheets, and select any part to print it full size as a tiled paper template.',
       },
     ],
     description:
