@@ -458,11 +458,11 @@ export default function SpeederViewer() {
       </div>
 
       <aside className="speeder__panel">
-        <section>
+        <section hidden={mode !== '3d'}>
           <h3>Skin</h3>
           <div className="speeder__seg" role="group" aria-label="Skin">
             {SKINS.map(([k, label]) => (
-              <button key={k} type="button" aria-pressed={skin === k} onClick={() => { setSkin(k); setMode('3d') }}>
+              <button key={k} type="button" aria-pressed={skin === k} onClick={() => setSkin(k)}>
                 {label}
               </button>
             ))}
@@ -476,11 +476,10 @@ export default function SpeederViewer() {
               max="100"
               value={cut}
               disabled={skin === 'off'}
-              onChange={(e) => { setCut(+e.target.value); setMode('3d') }}
+              onChange={(e) => setCut(+e.target.value)}
             />
           </div>
           <p className="speeder__note">
-            {mode === 'sheets' && 'Switch to 3D frame to see the skin. '}
             The skin is the original speeder model. Slide to peel it back and compare it with the plywood inside.
           </p>
         </section>
