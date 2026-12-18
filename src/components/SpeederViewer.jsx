@@ -21,7 +21,7 @@ const SKIN_LOOK = {
 const SKINS = [['off', 'Off'], ['ghost', 'See-through'], ['paint', 'Painted']]
 const VIEWS = [['iso', '3/4 view'], ['side', 'Side'], ['top', 'Top'], ['front', 'Front']]
 const FACTS = [
-  ['15′ 2″', 'long'], ['9′ 2″', 'wide with engines'], ['42', 'plywood parts'], ['1/2″', 'plywood, 10 sheets'],
+  ['15′ 2″', 'long'], ['9′ 2″', 'wide with engines'], ['44', 'plywood parts'], ['1/2″', 'plywood, 8 sheets'],
   ['6', 'windshield panels'],
 ]
 const PLY = '1/2″ plywood'
